@@ -45,7 +45,7 @@ setup: check
 	@echo ""
 	@echo "OK  blog-api listo. Arrancalo con 'make up' (http://localhost:3402)."
 
-up:
+up: check
 	node ace serve
 
 test:
