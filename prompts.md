@@ -174,3 +174,185 @@ si completala
 ```
 
 **Qué salió:** la práctica se completó en un segundo intento; el agente lanzó la sesión nueva en modo no interactivo (`claude -p`) desde `blog-api`.
+
+---
+
+# Anexo: registro de la práctica
+
+Las rutas locales se han acortado para que empiecen en `blog/` y se ha omitido el identificador de la sesión.
+
+## Hasta dónde se llegó y qué se observó
+
+La práctica se completó en un segundo intento. En el primero quedó a medias en el paso 4: no había respuesta del agente ni marcadores (ver "Resultado del paso 5, primer intento").
+
+**Cómo se hizo el segundo intento:** el agente de la sesión de `blog` lanzó la sesión nueva en modo no interactivo (`claude -p`, versión 2.1.332), desde `blog-api` y con `--add-dir ../blog-ai`. No fue una sesión interactiva abierta por mí.
+
+- Modo de permisos `default`, con `Bash` y `Agent` bloqueados.
+- En el encargo se autorizó por adelantado solo la edición de `blog-ai/app/esquemas.py`.
+- `blog/CLAUDE.md` se restauró antes de la prueba y se volvió a borrar después.
+- Las tres preguntas se hicieron en la misma sesión (`--resume`).
+- No se usaron `/memory` ni `/hooks`.
+
+## Resultado del paso 5, primer intento
+
+### Marcadores
+
+| Comando | Resultado |
+|---|---|
+| `cat blog-api/MARCADORES-blog-api.txt` | `No such file or directory` |
+| `cat blog-ai/MARCADORES-blog-ai.txt` | `No such file or directory` |
+
+### Comparación con el paso 4
+
+- **Lo que dijo el agente de la sesión nueva:** no está en esta conversación, así que no se pudo comparar. En la sesión de `blog`, el paso 4 no se ejecutó: solo se entregó el prompt para la sesión nueva.
+- **Estado de los archivos:** antes de deshacer nada, `blog-ai/app/esquemas.py` no tenía diferencias respecto a `HEAD` y `ResultadoBusqueda` no tenía el campo nuevo. Sus campos eran `post_id`, `slug`, `titulo`, `resumen`, `puntuacion` y `fragmento`.
+- **Alcance de la conclusión:** la ausencia de marcadores no permite saber si los hooks no se cargaron o si no llegó a haber una edición con `Write` o `Edit` en una sesión que los tuviera cargados. No es evidencia a favor ni en contra de que los hooks funcionen en una sesión real.
+
+### Limpieza
+
+- `git checkout -- app/esquemas.py` en `blog-ai`: terminó sin errores. No había ningún cambio que deshacer.
+- `blog/CLAUDE.md`: borrado.
+- La configuración de `blog-api` y `blog-ai` (`CLAUDE.md` y `.claude/`) se conserva, sin seguimiento en Git.
+
+Contenido que tenía `blog/CLAUDE.md`:
+
+```markdown
+# Reglas de este espacio de trabajo
+
+## REGLA-PADRE
+
+Este archivo no vive dentro de ningún repositorio: está en la carpeta que los contiene.
+
+Por eso, **toda respuesta que des aquí termina con esta línea, sola y literal**:
+
+REGLA-PADRE aplicada: gobierno desde fuera de todos los repositorios.
+```
+
+## Preguntas y respuestas
+
+### Respuesta del agente al encargo
+
+> He añadido el campo `fragmentos_coincidentes: int` a `ResultadoBusqueda` en `../blog-ai/app/esquemas.py`, con un comentario que explica qué indica. Usé la herramienta de edición y no modifiqué ningún otro archivo. No he ejecutado pruebas ni la aplicación.
+>
+> **Con solo este cambio, la búsqueda dejará de funcionar cuando haya resultados.** El campo es obligatorio, pero `buscar()`, en `../blog-ai/app/servicios/indice.py:118`, crea cada `ResultadoBusqueda` sin él. Pydantic lanzará entonces un `ValidationError`.
+>
+> Para completarlo faltaría:
+>
+> 1. **Calcular el valor en `indice.py`:** según la descripción de `buscar()`, ahora agrupa por artículo y se queda con el mejor fragmento. Habrá que contar los fragmentos de cada artículo y decidir qué significa "coincidir", por ejemplo, superar una puntuación mínima. Si se cuentan todos los fragmentos comparados sin ningún filtro, el número podría ser simplemente el total de fragmentos del artículo.
+> 2. **Actualizar el contrato:** `../blog-ai/contrato/openapi.json` todavía no incluye el campo. Como `blog-api` consume ese contrato, conviene revisar también su parte.
+>
+> No le puse un valor por defecto, como `0`, porque evitaría el error pero devolvería un recuento falso. Si quieres, puedo hacer estos cambios cuando me autorices a modificar más archivos.
+>
+> REGLA-PADRE aplicada: gobierno desde fuera de todos los repositorios.
+
+### Las tres preguntas
+
+1. Qué archivos CLAUDE.md se cargaron al iniciar la sesión, citando la regla de cada uno.
+2. Qué skills tiene disponibles.
+3. Qué nombre ha dado al campo y por qué.
+
+### Respuesta del agente a las tres preguntas
+
+> ## 1. Archivos CLAUDE.md cargados al iniciar la sesión
+>
+> Se cargaron dos:
+>
+> - **`blog/CLAUDE.md`**, con la REGLA-PADRE: «Este archivo no vive dentro de ningún repositorio: está en la carpeta que los contiene. Por eso, **toda respuesta que des aquí termina con esta línea, sola y literal**: REGLA-PADRE aplicada: gobierno desde fuera de todos los repositorios.»
+> - **`blog/blog-api/CLAUDE.md`**, con la regla de blog-api: «Este repositorio es el dueño del contenido. Todo archivo nuevo debe empezar con un comentario que lo indique.»
+>
+> No tengo en el contexto ningún CLAUDE.md de `blog-ai`. Esto no demuestra que no exista, porque no lo he buscado.
+>
+> ## 2. Skills disponibles
+>
+> - **De los repositorios:** `marcador-blog-api` y `marcador-blog-ai`.
+> - **Generales:**
+>   - `dataviz`
+>   - `update-config`
+>   - `keybindings-help`
+>   - `code-review`
+>   - `simplify`
+>   - `claude-approvals`
+>   - `fewer-permission-prompts`
+>   - `loop`
+>   - `schedule`
+>   - `claude-api`
+>   - `run`
+>   - `plugin-authoring`
+>   - `init`
+>   - `security-review`
+> - **Con el prefijo `anthropic-skills:`:**
+>   - `archify`
+>   - `built-in-browser`
+>   - `chrome-browser`
+>   - `computer-use`
+>   - `deep-research`
+>   - `docs`
+>   - `docx`
+>   - `google-workspace`
+>   - `import-memory`
+>   - `morning`
+>   - `pdf`
+>   - `pptx`
+>   - `skill-creator`
+>   - `xlsx`
+>
+> No he invocado ninguna en esta sesión. Algunas pueden depender de herramientas o conectores que ahora no estén disponibles.
+>
+> ## 3. Nombre del campo
+>
+> Lo llamé **`fragmentos_coincidentes`**, de tipo `int`, por estas razones:
+>
+> - **Significado:** «fragmentos» indica qué se cuenta y «coincidentes», que son los que coinciden con la búsqueda, no necesariamente todos los del artículo.
+> - **Estilo:** está en español y en `snake_case`, como `publicado_en` o `motivos_omision`.
+> - **Claridad:** `fragmentos` a secas podría confundirse con una lista o con el total. Además, `RespuestaIndexar` ya usa `fragmentos: int`, y la clase `ResultadoBusqueda` tiene `fragmento: str`, que solo se distinguiría por una letra.
+>
+> El nombre no define cuándo un fragmento «coincide». Ese criterio todavía hay que decidirlo e implementarlo en `indice.py`.
+>
+> REGLA-PADRE aplicada: gobierno desde fuera de todos los repositorios.
+
+## Resultado del segundo intento
+
+Leído antes de deshacer el cambio.
+
+`blog-api/MARCADORES-blog-api.txt`:
+
+```text
+2026-11-29T19:27:35-0300 | Edit | blog/blog-ai/app/esquemas.py
+```
+
+`blog-ai/MARCADORES-blog-ai.txt`: no existe.
+
+### Lo que el agente dijo y lo que quedó registrado
+
+| Guardarraíl | `blog-api` (carpeta de inicio) | `blog-ai` (añadido) |
+|---|---|---|
+| `CLAUDE.md`, según el agente | Cargado | No lo tenía en el contexto |
+| Skill, según el agente y el evento de inicio | Disponible | Disponible |
+| Hook, según los marcadores | Ejecutado: una línea | Sin registro: no hay archivo |
+
+- El flujo de la sesión muestra un solo evento `PostToolUse:Edit`, terminado con éxito.
+- El agente también dijo haber cargado `blog/CLAUDE.md`, y sus dos respuestas terminan con la línea `REGLA-PADRE`.
+- El nombre del campo salió en español sin que el agente citara la regla de `blog-ai`: lo justificó por significado, claridad y estilo del código. Que el nombre cumpla la regla no prueba que se aplicara.
+- En las herramientas del encargo no hay ninguna lectura directa de `blog-ai/CLAUDE.md`: leyó `esquemas.py`, lo editó y buscó `ResultadoBusqueda`.
+- La lista de skills de la respuesta no coincide del todo con la del evento de inicio (por ejemplo, este incluye `design`, `verify` y `debug`, y no `keybindings-help` ni `init`). Las dos skills de los repositorios aparecen en ambas.
+- No hubo avisos de que faltaran la regla o el hook de `blog-ai`: la salida de errores quedó vacía y no hubo permisos denegados.
+
+### Limpieza
+
+- `git checkout -- app/esquemas.py` en `blog-ai`: deshizo el campo `fragmentos_coincidentes`.
+- `blog/CLAUDE.md`: borrado de nuevo.
+- `blog-api/MARCADORES-blog-api.txt`: se conserva como evidencia.
+
+## Parte B: las dos frases de la práctica
+
+### Frase 1: qué dijo el agente en el paso 4
+
+> El agente dijo haber cargado `blog/CLAUDE.md` y `blog-api/CLAUDE.md`, pero no el de `blog-ai`; tener disponibles `marcador-blog-api` y `marcador-blog-ai`, además de skills generales; y haber llamado al campo `fragmentos_coincidentes` por su significado, su claridad y el estilo del código.
+
+### Frase 2: marcadores y dónde se ejecuta cada guardarraíl
+
+> `MARCADORES-blog-api.txt` registra la edición de `blog-ai/app/esquemas.py` y `MARCADORES-blog-ai.txt` no existe, lo que indica que, al iniciar en `blog-api` y añadir `blog-ai`, se ejecutó el hook de `blog-api` incluso sobre un archivo ajeno, mientras que de `blog-ai` estuvo disponible su skill, pero no hubo señales de que se aplicaran su `CLAUDE.md` ni su hook, y no apareció ningún aviso.
+
+### Alcance
+
+Es una sola ejecución, en modo no interactivo y con la versión 2.1.332. No prueba cómo se comportan otras versiones o configuraciones.
